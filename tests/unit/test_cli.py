@@ -328,6 +328,6 @@ def test_cli_reference_lists_every_train_option():
     for param in command.params:
         for opt in param.opts:
             if opt.startswith("--") and opt != "--help":
-                assert opt in section, (
-                    f"{opt} is missing from the train section of docs/cli-reference.md"
-                )
+                assert (
+                    opt in section
+                ), f"{opt} is missing from the train section of docs/cli-reference.md"
