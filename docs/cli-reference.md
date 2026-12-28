@@ -13,6 +13,7 @@ autoxgb [--version] COMMAND [ARGS]...
 | `validate` | Score a saved model on new labelled data |
 | `explain` | SHAP summary, importance and waterfall plots for a saved model |
 | `forecast` | Single-series forecasting with automatic lag, rolling and calendar features |
+| `predict` | Score new rows with a saved model, without needing the target column |
 | `experiment` | [Governed experiments](#autoxgb-experiment): leakage checks, counted fits and a sealed holdout |
 | `serve` | Run the Studio API (FastAPI + SQLite) |
 | `mcp` | Run the MCP server (stdio or streamable HTTP) |
@@ -22,8 +23,8 @@ below match `--help` for version 0.5.0.
 
 ## Machine-readable results
 
-Add `--json` to `inventory`, `compare`, `train`, `validate` or `forecast` to write exactly one JSON
-object to stdout. Progress and warnings go to stderr. Without the flag,
+Add `--json` to `inventory`, `compare`, `train`, `validate`, `predict` or `forecast` to write
+exactly one JSON object to stdout. Progress and warnings go to stderr. Without the flag,
 the normal terminal output and generated files are unchanged.
 
 | Command | Success fields |
@@ -51,14 +52,27 @@ a supported subcommand is identified still use Typer’s normal output.
 | `--output`, `-o` | `autoxgb_output` | Where `model.pkl` and `training_report.txt` are written |
 | `--test-size` | `0.2` | Holdout fraction. With `--time-column`, this is the most recent fraction of rows |
 | `--n-trials` | `100` | Optuna trials |
+| `--pruning` | off | Prune weak trials across folds (requires `--time-column`) |
+| `--n-jobs` | none | XGBoost threads per model |
+| `--device` | none | XGBoost device: `cpu` or `cuda` |
+| `--optuna-jobs` | `1` | Number of concurrent Optuna trials |
+| `--early-stopping-rounds` | none | Patience for early stopping within walk-forward folds |
 | `--time-column` | none | Column that orders rows in time. It enables walk-forward tuning and an out-of-time holdout, and it is dropped from the features |
 | `--n-splits` | `5` | Walk-forward folds (only with `--time-column`) |
-| `--gap` | `0` | Rows embargoed between each train window and the test window that follows it |
-| `--metric` | task default | Metric to optimise: `f1_score`, `roc_auc`, `accuracy`, `log_loss` (classification) or `rmse`, `mae`, `r2_score` (regression) |
+| `--cv` | `walk_forward` | Time-based tuning: `walk_forward` or `purged_kfold` |
+| `--label-horizon` | `0` | Purged k-fold label horizon in rows or observed periods |
+| `--embargo` | `0` | Additional units omitted after each test label window |
+| `--gap` | `0` | Rows, periods or a duration such as `1D` before walk-forward tests and the holdout |
+| `--entity-column` | none | With `--time-column`, exclude test IDs from each training window |
+| `--split-by` | `row` | Use `row` or `period` to count `--test-size` and integer `--gap` by row or distinct timestamp |
+| `--metric` | task default | Metric to optimise: `f1_score`, `roc_auc`, `accuracy`, `precision`, `recall`, `log_loss` (classification) or `rmse`, `mae`, `mse`, `r2_score`, `r2`, `mape` (regression) |
 | `--evaluation-only` | none | Holdout grouping column to exclude from training. Repeat for each column |
 | `--min-group-size` | 30 | Minimum holdout rows per group for reporting and comparison (at least 2) |
 | `--monotone` | none | Repeat `FEATURE:+1` or `FEATURE:-1` to constrain numeric features by name |
 | `--random-seed` | `42` | Seed for Optuna, the splits and XGBoost |
+| `--mlflow-experiment` | none | Log the run to MLflow under this experiment name |
+| `--mlflow-tracking-uri` | none | MLflow tracking URI |
+| `--json` | off | Emit one JSON result to stdout |
 
 Example, on the FRED weekly rates frame that `examples/walk_forward_rates.py --csv-out rates_weekly.csv` writes:
 

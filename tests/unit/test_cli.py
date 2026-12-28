@@ -313,3 +313,21 @@ def test_forecast_accepts_pq_parquet_suffix(tmp_path, monkeypatch):
     projected = _strict_json(result.stdout)
     assert projected["steps"] == 3
     assert Path(projected["forecast_path"]).is_file()
+
+
+def test_cli_reference_lists_every_train_option():
+    import typer
+
+    reference = Path(__file__).resolve().parents[2] / "docs" / "cli-reference.md"
+    text = reference.read_text(encoding="utf-8")
+    start = text.index("## `autoxgb train DATA_PATH TARGET`")
+    end = text.index("\n## ", start + 1)
+    section = text[start:end]
+
+    command = typer.main.get_command(app).commands["train"]
+    for param in command.params:
+        for opt in param.opts:
+            if opt.startswith("--") and opt != "--help":
+                assert opt in section, (
+                    f"{opt} is missing from the train section of docs/cli-reference.md"
+                )
