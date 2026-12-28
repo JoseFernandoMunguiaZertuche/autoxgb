@@ -422,6 +422,9 @@ class DriftDetector:
             sections.append(
                 f"- **Drift Detected:** {'⚠️ YES' if pred_drift['drift_detected'] else '✅ NO'}"
             )
+            sections.append(f"- **Method:** {pred_drift['method']}")
+            if pred_drift["statistic"] is not None:
+                sections.append(f"- **Statistic:** {pred_drift['statistic']:.4f}")
             if pred_drift["p_value"] is not None:
                 sections.append(f"- **P-value:** {pred_drift['p_value']:.4f}")
 

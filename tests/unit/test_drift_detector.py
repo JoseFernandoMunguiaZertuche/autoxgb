@@ -632,3 +632,37 @@ def test_feature_drift_flags_are_plain_python_bool_and_json_serializable(
         assert type(entry["drift_detected"]) is bool, col
     serialized = json.dumps(result["feature_drift"])
     assert json.loads(serialized) == result["feature_drift"]
+
+
+@pytest.mark.parametrize(
+    ("prediction_methods", "continuous", "method"),
+    [
+        ({"numerical_method": "ks"}, True, "ks"),
+        ({"categorical_method": "psi"}, False, "psi"),
+        ({"numerical_method": "wasserstein"}, True, "wasserstein"),
+    ],
+)
+def test_prediction_drift_report_shows_method_and_score(
+    sample_data, prediction_methods, continuous, method
+):
+    rng = np.random.default_rng(13)
+    if continuous:
+        baseline_predictions = rng.normal(size=500)
+        new_predictions = rng.normal(loc=1.0, size=500)
+    else:
+        baseline_predictions = rng.choice([0, 1], 500, p=[0.5, 0.5])
+        new_predictions = rng.choice([0, 1], 500, p=[0.8, 0.2])
+
+    detector = DriftDetector(
+        baseline_data=sample_data,
+        baseline_predictions=baseline_predictions,
+        **prediction_methods,
+    )
+    detector.detect_drift(new_data=sample_data, new_predictions=new_predictions)
+    report = detector.generate_report()
+
+    assert "### Prediction Drift" in report
+    section = report.split("### Prediction Drift\n", 1)[1]
+    assert f"- **Method:** {method}" in section
+    assert "- **Statistic:**" in section
+    assert "None" not in section
